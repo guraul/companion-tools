@@ -24,6 +24,23 @@ export function buildKbSearchUrl(config: CompanionConfig, query: string, limit =
   return `${base(config)}/api/internal/kb-search?${params.toString()}`;
 }
 
+export interface IdeaBodyInput {
+  title: unknown;
+  content: unknown;
+  sourceRef?: string;
+}
+
+/** idea_save 的请求体（可单测）：字段与 homebase /api/internal/ideas 契约一一对应。 */
+export function buildIdeaBody(input: IdeaBodyInput): Record<string, string> {
+  const body: Record<string, string> = {
+    title: String(input.title ?? ""),
+    content: String(input.content ?? ""),
+    source: "user-instruction",
+  };
+  if (input.sourceRef) body.sourceRef = input.sourceRef;
+  return body;
+}
+
 export interface KbHit {
   title?: string;
   snippet?: string;

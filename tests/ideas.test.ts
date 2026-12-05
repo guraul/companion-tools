@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   buildKbSearchUrl,
+  buildIdeaBody,
   buildIdeaUrl,
   describeIdeaHttpFailure,
   formatKbHits,
@@ -16,6 +17,21 @@ describe("ideas 纯函数", () => {
       "http://127.0.0.1:19234/api/internal/ideas",
     );
     expect(buildKbSearchUrl(CONFIG, "手机 组件")).toContain("q=%E6%89%8B%E6%9C%BA+%E7%BB%84%E4%BB%B6");
+  });
+
+  it("请求体：字段与 /api/internal/ideas 契约一致，sourceRef 有则带、无则不带", () => {
+    expect(buildIdeaBody({ title: "手机小组件", content: "以后也许做", sourceRef: "ses_1" })).toEqual({
+      title: "手机小组件",
+      content: "以后也许做",
+      source: "user-instruction",
+      sourceRef: "ses_1",
+    });
+    expect(buildIdeaBody({ title: "x", content: "y" })).toEqual({
+      title: "x",
+      content: "y",
+      source: "user-instruction",
+    });
+    expect(buildIdeaBody({ title: undefined, content: undefined })).toMatchObject({ title: "", content: "" });
   });
 
   it("保存回执：成功说清「暂时不用做事」，无回执如实说", () => {

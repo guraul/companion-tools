@@ -45,6 +45,7 @@ import {
 } from "../../core/open-threads.ts";
 import {
   buildIdeaUrl,
+  buildIdeaBody,
   buildKbSearchUrl,
   formatSavedIdea,
   formatKbHits,
@@ -446,12 +447,13 @@ export default Plugin.define({
               const response = await fetch(buildIdeaUrl(configResult.config), {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "x-internal-token": configResult.config.token },
-                body: JSON.stringify({
-                  title: String((args as { title?: unknown })?.title ?? ""),
-                  content: String((args as { content?: unknown })?.content ?? ""),
-                  source: "user-instruction",
-                  sourceRef: toolCtx.sessionID,
-                }),
+                body: JSON.stringify(
+                  buildIdeaBody({
+                    title: (args as { title?: unknown })?.title,
+                    content: (args as { content?: unknown })?.content,
+                    sourceRef: toolCtx.sessionID,
+                  }),
+                ),
                 signal: requestSignal(toolCtx.signal),
               });
               const body = await response.text();
