@@ -471,21 +471,8 @@ export default Plugin.define({
           name: "decision_save",
           description:
             "已停用：决策/ADR 由 agent-mobile/memx 负责，不再写 homebase。保留仅用于向模型说明归属",
-          input: {
-            type: "object",
-            properties: {
-              title: { type: "string", description: "决策标题" },
-              decision: { type: "string", description: "定了什么" },
-              decidedBy: { type: "string", enum: ["user", "agent"], description: "谁拍板的" },
-              context: { type: "string", description: "背景（可选）" },
-              rationale: {
-                type: "string",
-                description: "为什么这么定（可选）。用户没给理由就不要传这个字段，后端会写占位",
-              },
-              domain: { type: "string", description: "领域标签（可选）" },
-            },
-            required: ["title", "decision", "decidedBy"],
-          },
+          // 已停用：execute 不读参数，schema 留空，避免模型为一个只会返回说明的工具填参。
+          input: { type: "object", properties: {} },
           options: { codemode: false },
           async execute() {
             // homebase#204：决策/ADR 归属 agent-mobile/memx，homebase 端已 410；不发请求，直接说明。

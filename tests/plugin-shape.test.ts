@@ -76,6 +76,17 @@ describe("插件壳结构", () => {
     }
   });
 
+  it("decision_save 停用后不再要求必填参数（schema 为空对象）", async () => {
+    const host = createFakeHost();
+    await plugin.setup(host.ctx);
+
+    const tool = host.tools.get("decision_save");
+    const input = tool?.input as { type?: unknown; required?: unknown; properties?: Record<string, unknown> } | undefined;
+    expect(input?.type).toBe("object");
+    expect(input?.required).toBeUndefined();
+    expect(Object.keys(input?.properties ?? {})).toEqual([]);
+  });
+
   it("反证锚点：四个工具都必须声明 options.codemode === false", async () => {
     const host = createFakeHost();
 
