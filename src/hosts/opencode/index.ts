@@ -44,19 +44,15 @@ import {
   describeOpenThreadParseFailure,
 } from "../../core/open-threads.ts";
 import {
-  buildRawIdeaUrl,
+  buildIdeaUrl,
+  buildIdeaBody,
   buildKbSearchUrl,
   formatSavedIdea,
   formatKbHits,
   describeIdeaHttpFailure,
   describeIdeaNetworkFailure,
 } from "../../core/ideas.ts";
-import {
-  buildDecisionUrl,
-  describeDecisionHttpFailure,
-  describeDecisionNetworkFailure,
-  formatSavedDecision,
-} from "../../core/decisions.ts";
+import { DECISION_RETIRED_MESSAGE } from "../../core/decisions.ts";
 import { buildSessionStatus, sessionUnavailableMessage } from "../../core/session-status.ts";
 import { appendSnapshotToSystem, fetchContextSnapshot } from "../../core/context-snapshot.ts";
 import {
@@ -434,7 +430,7 @@ export default Plugin.define({
 
         editor.add({
           name: "idea_save",
-          description: "把用户随口一提、暂时不需要做的想法存进知识库（不建提醒、不建任务）",
+          description: "把用户随口一提、暂时不需要做的想法记下来（存在 homebase；不建提醒、不建任务）",
           input: {
             type: "object",
             properties: {
@@ -448,24 +444,25 @@ export default Plugin.define({
             try {
               const configResult = parseConfig(readConfigText());
               if (!configResult.ok) return { content: configResult.message };
-              const response = await fetch(buildRawIdeaUrl(configResult.config), {
+              const response = await fetch(buildIdeaUrl(configResult.config), {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "x-internal-token": configResult.config.token },
-                body: JSON.stringify({
-                  title: String((args as { title?: unknown })?.title ?? ""),
-                  content: String((args as { content?: unknown })?.content ?? ""),
-                  source: "user-instruction",
-                  sourceRef: toolCtx.sessionID,
-                }),
+                body: JSON.stringify(
+                  buildIdeaBody({
+                    title: (args as { title?: unknown })?.title,
+                    content: (args as { content?: unknown })?.content,
+                    sourceRef: toolCtx.sessionID,
+                  }),
+                ),
                 signal: requestSignal(toolCtx.signal),
               });
               const body = await response.text();
-              if (!response.ok) return { content: describeIdeaHttpFailure("知识库", response.status) };
+              if (!response.ok) return { content: describeIdeaHttpFailure("想法", response.status) };
               let parsed: unknown;
-              try { parsed = JSON.parse(body); } catch { return { content: "知识库返回的内容无法解析。" }; }
+              try { parsed = JSON.parse(body); } catch { return { content: "服务端返回的内容无法解析。" }; }
               return { content: formatSavedIdea(parsed) };
             } catch (error) {
-              return { content: describeIdeaNetworkFailure("知识库", error) };
+              return { content: describeIdeaNetworkFailure("想法", error) };
             }
           },
         });
@@ -473,7 +470,7 @@ export default Plugin.define({
         editor.add({
           name: "decision_save",
           description:
-            "记录用户已经拍板的决定（含理由），写进知识库。只在用户明确说「就这么定」「按这个来」或要求记录时使用；讨论中还没定的不要记",
+            "已停用：决策/ADR 由 agent-mobile/memx 负责，不再写 homebase。保留仅用于向模型说明归属",
           input: {
             type: "object",
             properties: {
@@ -490,43 +487,9 @@ export default Plugin.define({
             required: ["title", "decision", "decidedBy"],
           },
           options: { codemode: false },
-          async execute(args, toolCtx) {
-            try {
-              const configResult = parseConfig(readConfigText());
-              if (!configResult.ok) return { content: configResult.message };
-              const input = args as {
-                title?: unknown;
-                decision?: unknown;
-                decidedBy?: unknown;
-                context?: unknown;
-                rationale?: unknown;
-                domain?: unknown;
-              };
-              const optional = (value: unknown): string | undefined =>
-                typeof value === "string" ? value : undefined;
-              const decidedBy = input.decidedBy === "user" || input.decidedBy === "agent" ? input.decidedBy : undefined;
-              if (!decidedBy) return { content: "这条得你明确拍板（就这么定/按这个来）才算决策" };
-              const response = await fetch(buildDecisionUrl(configResult.config), {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "x-internal-token": configResult.config.token },
-                body: JSON.stringify({
-                  title: String(input.title ?? ""),
-                  decision: String(input.decision ?? ""),
-                  decidedBy,
-                  context: optional(input.context),
-                  rationale: optional(input.rationale),
-                  domain: optional(input.domain),
-                }),
-                signal: requestSignal(toolCtx.signal),
-              });
-              const body = await response.text();
-              if (!response.ok) return { content: describeDecisionHttpFailure(response.status) };
-              let parsed: unknown;
-              try { parsed = JSON.parse(body); } catch { parsed = undefined; }
-              return { content: formatSavedDecision(parsed) };
-            } catch (error) {
-              return { content: describeDecisionNetworkFailure(error) };
-            }
+          async execute() {
+            // homebase#204：决策/ADR 归属 agent-mobile/memx，homebase 端已 410；不发请求，直接说明。
+            return { content: DECISION_RETIRED_MESSAGE };
           },
         });
 
@@ -551,12 +514,12 @@ export default Plugin.define({
                 signal: requestSignal(toolCtx.signal),
               });
               const body = await response.text();
-              if (!response.ok) return { content: describeIdeaHttpFailure("知识库", response.status) };
+              if (!response.ok) return { content: describeIdeaHttpFailure("想法", response.status) };
               let parsed: unknown;
-              try { parsed = JSON.parse(body); } catch { return { content: "知识库返回的内容无法解析。" }; }
+              try { parsed = JSON.parse(body); } catch { return { content: "服务端返回的内容无法解析。" }; }
               return { content: formatKbHits(parsed) };
             } catch (error) {
-              return { content: describeIdeaNetworkFailure("知识库", error) };
+              return { content: describeIdeaNetworkFailure("想法", error) };
             }
           },
         });
