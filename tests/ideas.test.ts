@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   buildKbSearchUrl,
-  buildRawIdeaUrl,
+  buildIdeaUrl,
   describeIdeaHttpFailure,
   formatKbHits,
   formatSavedIdea,
@@ -11,12 +11,15 @@ const CONFIG = { bffBase: "http://127.0.0.1:19234/", token: "t" };
 
 describe("ideas 纯函数", () => {
   it("URL 拼接（去尾斜杠，查询参数编码）", () => {
-    expect(buildRawIdeaUrl(CONFIG)).toBe("http://127.0.0.1:19234/api/internal/raw-ideas");
+    expect(buildIdeaUrl(CONFIG)).toBe("http://127.0.0.1:19234/api/internal/ideas");
+    expect(buildIdeaUrl({ bffBase: "http://127.0.0.1:19234", token: "t" })).toBe(
+      "http://127.0.0.1:19234/api/internal/ideas",
+    );
     expect(buildKbSearchUrl(CONFIG, "手机 组件")).toContain("q=%E6%89%8B%E6%9C%BA+%E7%BB%84%E4%BB%B6");
   });
 
   it("保存回执：成功说清「暂时不用做事」，无回执如实说", () => {
-    expect(formatSavedIdea({ ref: "raw-ideas/x.md", title: "手机小组件" })).toContain("暂时不需要你做什么");
+    expect(formatSavedIdea({ id: "01J", ref: "idea/01J", title: "手机小组件" })).toContain("暂时不需要你做什么");
     expect(formatSavedIdea({})).toContain("没回执");
   });
 
@@ -29,8 +32,8 @@ describe("ideas 纯函数", () => {
     expect(text).toContain("另有 2 条未列出");
   });
 
-  it("错误文案：503 单独解释", () => {
-    expect(describeIdeaHttpFailure("知识库", 503)).toContain("没配置");
-    expect(describeIdeaHttpFailure("知识库", 500)).toContain("500");
+  it("错误文案：503 解释为服务端暂不可用，其余带状态码", () => {
+    expect(describeIdeaHttpFailure("想法", 503)).toContain("暂时不可用");
+    expect(describeIdeaHttpFailure("想法", 500)).toContain("500");
   });
 });

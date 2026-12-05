@@ -1,11 +1,12 @@
 // companion-tools · Raw Idea 的纯函数（可单测）
 //
-// 契约（homebase 内部端点，PRODUCT_MODEL §27）：
-//   POST /api/internal/raw-ideas  { title, content, source } → { ref, title }
+// 契约（homebase 内部端点，homebase#204 起）：
+//   POST /api/internal/ideas  { title, content, source, sourceRef } → { id, ref, title }
 //   GET  /api/internal/kb-search?q=&limit=                      → { configured, hits: [{ title, snippet, ref, scope }] }
 //   header: x-internal-token（fail-closed）
 //
-// 语义纪律：RAW IDEA 只入知识库（vault）——**不建 Attention、不建 Open Thread、不建 Assignment、不写 Memory**。
+// 语义纪律：idea 存 homebase 产品存储（SQLite），不再写 llm-wiki——
+// **不建 Attention、不建 Open Thread、不建 Assignment、不写 Memory**。
 // 存想法不等于要做事；工具文案也不能暗示"我会去做"。
 
 import type { CompanionConfig } from "./config.ts";
@@ -14,8 +15,8 @@ function base(config: CompanionConfig): string {
   return config.bffBase.replace(/\/+$/, "");
 }
 
-export function buildRawIdeaUrl(config: CompanionConfig): string {
-  return `${base(config)}/api/internal/raw-ideas`;
+export function buildIdeaUrl(config: CompanionConfig): string {
+  return `${base(config)}/api/internal/ideas`;
 }
 
 export function buildKbSearchUrl(config: CompanionConfig, query: string, limit = 5): string {
@@ -40,7 +41,7 @@ export function formatSavedIdea(payload: unknown): string {
   if (!saved || typeof saved.ref !== "string") {
     return "想法已提交，但服务端没回执（可能没存进去，稍后可再试）。";
   }
-  return `存下了：${clamp(saved.title, 40)}（知识库里，暂时不需要你做什么）。`;
+  return `存下了：${clamp(saved.title, 40)}（暂时不需要你做什么）。`;
 }
 
 export function formatKbHits(payload: unknown): string {
@@ -59,7 +60,7 @@ export function formatKbHits(payload: unknown): string {
 }
 
 export function describeIdeaHttpFailure(scope: string, status: number): string {
-  if (status === 503) return "知识库没配置，暂时存不了。";
+  if (status === 503) return "服务端暂时不可用，稍后再试。";
   return `${scope}接口返回 ${status}。`;
 }
 
